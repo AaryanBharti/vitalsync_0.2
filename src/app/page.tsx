@@ -3,7 +3,7 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import { useRef } from 'react';
 import Link from 'next/link';
 import {
-  Activity, Shield, Clock, Globe, ArrowRight,
+  Activity, Shield, Clock, ArrowRight,
   Radio, Database, Lock, ChevronRight, Cpu, FileCheck
 } from 'lucide-react';
 

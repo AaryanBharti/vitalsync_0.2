@@ -69,7 +69,11 @@ export const FACILITY_ACCOUNTS: FacilityAccount[] = [
 ];
 
 function getAuthSecret(): string {
-    return process.env.AUTH_SECRET || 'vitalsync-dev-hmac-secret-change-in-prod';
+    const secret = process.env.AUTH_SECRET;
+    if (!secret && process.env.NODE_ENV === 'production') {
+        throw new Error('AUTH_SECRET environment variable must be set in production.');
+    }
+    return secret || 'vitalsync-dev-hmac-secret-change-in-prod';
 }
 
 export function authenticateCredentials(
