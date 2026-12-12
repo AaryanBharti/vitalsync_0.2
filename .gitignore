@@ -58,3 +58,5 @@ venv/
 # Output
 /tmp/
 .eslintcache
+.vitalsync-data/
+tsconfig.tsbuildinfo

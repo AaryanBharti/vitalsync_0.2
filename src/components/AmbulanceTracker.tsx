@@ -1,23 +1,42 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { MapPin, Navigation } from 'lucide-react';
+import { Navigation } from 'lucide-react';
 
 interface AmbulanceTrackerProps {
     fromLat: number;
     fromLng: number;
     toLat: number;
     toLng: number;
-    progress?: number; // 0-100
+    fromName?: string;
+    toName?: string;
+    etaMinutes?: number;
+    status?: string;
+    progress?: number;
 }
 
-// Coordinate to pixel converter for SVG map
-function latLngToXY(lat: number, lng: number, bounds: { minLat: number; maxLat: number; minLng: number; maxLng: number }, width: number, height: number) {
+function latLngToXY(
+    lat: number,
+    lng: number,
+    bounds: { minLat: number; maxLat: number; minLng: number; maxLng: number },
+    width: number,
+    height: number
+) {
     const x = ((lng - bounds.minLng) / (bounds.maxLng - bounds.minLng)) * width;
     const y = height - ((lat - bounds.minLat) / (bounds.maxLat - bounds.minLat)) * height;
     return { x, y };
 }
 
-export default function AmbulanceTracker({ fromLat, fromLng, toLat, toLng, progress = 0 }: AmbulanceTrackerProps) {
+export default function AmbulanceTracker({
+    fromLat,
+    fromLng,
+    toLat,
+    toLng,
+    fromName = 'Origin Facility',
+    toName = 'Receiving Facility',
+    etaMinutes = 15,
+    status = 'en-route',
+    progress = 0,
+}: AmbulanceTrackerProps) {
     const [animProgress, setAnimProgress] = useState(progress);
     const animRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -28,103 +47,116 @@ export default function AmbulanceTracker({ fromLat, fromLng, toLat, toLng, progr
         maxLng: Math.max(fromLng, toLng) + 0.05,
     };
 
-    const W = 480, H = 280;
+    const W = 480,
+        H = 240;
 
     const from = latLngToXY(fromLat, fromLng, bounds, W, H);
     const to = latLngToXY(toLat, toLng, bounds, W, H);
 
-    // Interpolate ambulance position
-    const ambX = from.x + (to.x - from.x) * (animProgress / 100);
-    const ambY = from.y + (to.y - from.y) * (animProgress / 100);
+    const effectiveProgress = status === 'arrived' ? 100 : status === 'pending' || status === 'rejected' ? 0 : animProgress;
+    const ambX = from.x + (to.x - from.x) * (effectiveProgress / 100);
+    const ambY = from.y + (to.y - from.y) * (effectiveProgress / 100);
 
     useEffect(() => {
-        let p = 0;
+        if (animRef.current) clearInterval(animRef.current);
+        if (status === 'arrived') {
+            setAnimProgress(100);
+            return;
+        }
+        if (status === 'pending' || status === 'rejected' || status === 'cancelled') {
+            setAnimProgress(0);
+            return;
+        }
+
+        let p = progress;
         animRef.current = setInterval(() => {
             p = Math.min(p + 0.4, 95);
             setAnimProgress(p);
-            if (p >= 95) clearInterval(animRef.current!);
-        }, 100);
-        return () => { if (animRef.current) clearInterval(animRef.current); };
-    }, []);
+            if (p >= 95 && animRef.current) clearInterval(animRef.current);
+        }, 120);
+        return () => {
+            if (animRef.current) clearInterval(animRef.current);
+        };
+    }, [fromLat, fromLng, toLat, toLng, status, progress]);
 
     return (
         <div className="glass-card p-4 relative overflow-hidden">
-            <div className="flex items-center gap-2 mb-3">
-                <Navigation size={14} className="text-cyan-400" />
-                <span className="text-xs font-bold text-cyan-300 uppercase tracking-widest">Live Ambulance Track</span>
-                <div className="ml-auto flex items-center gap-1">
-                    <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                    <span className="text-xs text-red-400 font-mono">LIVE</span>
+            <div className="flex flex-wrap items-center gap-2 mb-3">
+                <Navigation size={14} className="text-teal-600" />
+                <span className="text-xs font-bold text-slate-800 uppercase tracking-widest">
+                    Ambulance Route Preview
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">
+                    SIMULATED GPS INTERPOLATION
+                </span>
+                <div className="ml-auto text-[11px] font-mono text-slate-600">
+                    {fromName} → {toName}
                 </div>
             </div>
 
-            {/* SVG Map */}
-            <div className="relative rounded-xl overflow-hidden border border-cyan-500/20" style={{ background: '#060d1a' }}>
+            <div className="relative rounded-xl overflow-hidden border border-slate-200" style={{ background: '#0f172a' }}>
                 <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ display: 'block' }}>
-                    {/* Grid */}
                     <defs>
                         <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
-                            <path d="M 30 0 L 0 0 0 30" fill="none" stroke="rgba(0,245,255,0.05)" strokeWidth="1" />
+                            <path d="M 30 0 L 0 0 0 30" fill="none" stroke="rgba(45,212,191,0.08)" strokeWidth="1" />
                         </pattern>
-                        <filter id="glow">
-                            <feGaussianBlur stdDeviation="3" result="blur" />
-                            <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-                        </filter>
                     </defs>
                     <rect width={W} height={H} fill="url(#grid)" />
 
-                    {/* Route dashed line */}
                     <line
-                        x1={from.x} y1={from.y} x2={to.x} y2={to.y}
-                        stroke="rgba(0,245,255,0.3)"
+                        x1={from.x}
+                        y1={from.y}
+                        x2={to.x}
+                        y2={to.y}
+                        stroke="rgba(56,189,248,0.35)"
                         strokeWidth="2"
                         strokeDasharray="8,6"
                     />
 
-                    {/* Progress line (traveled) */}
-                    <line
-                        x1={from.x} y1={from.y} x2={ambX} y2={ambY}
-                        stroke="#00f5ff"
-                        strokeWidth="3"
-                        filter="url(#glow)"
-                    />
+                    <line x1={from.x} y1={from.y} x2={ambX} y2={ambY} stroke="#2dd4bf" strokeWidth="3" />
 
-                    {/* From Hospital */}
-                    <circle cx={from.x} cy={from.y} r="12" fill="rgba(255,59,107,0.2)" stroke="#ff3b6b" strokeWidth="2" />
-                    <circle cx={from.x} cy={from.y} r="6" fill="#ff3b6b" />
-                    <text x={from.x} y={from.y - 18} textAnchor="middle" fill="#ff3b6b" fontSize="9" fontFamily="monospace">FROM</text>
+                    <circle cx={from.x} cy={from.y} r="10" fill="rgba(244,63,94,0.2)" stroke="#f43f5e" strokeWidth="2" />
+                    <circle cx={from.x} cy={from.y} r="5" fill="#f43f5e" />
+                    <text x={from.x} y={from.y - 14} textAnchor="middle" fill="#fda4af" fontSize="9" fontFamily="monospace">
+                        FROM
+                    </text>
 
-                    {/* To Hospital */}
-                    <circle cx={to.x} cy={to.y} r="12" fill="rgba(0,255,136,0.2)" stroke="#00ff88" strokeWidth="2" />
-                    <circle cx={to.x} cy={to.y} r="6" fill="#00ff88" />
-                    <text x={to.x} y={to.y - 18} textAnchor="middle" fill="#00ff88" fontSize="9" fontFamily="monospace">DEST</text>
+                    <circle cx={to.x} cy={to.y} r="10" fill="rgba(16,185,129,0.2)" stroke="#10b981" strokeWidth="2" />
+                    <circle cx={to.x} cy={to.y} r="5" fill="#10b981" />
+                    <text x={to.x} y={to.y - 14} textAnchor="middle" fill="#6ee7b7" fontSize="9" fontFamily="monospace">
+                        DEST
+                    </text>
 
-                    {/* Ambulance Marker */}
                     <g transform={`translate(${ambX}, ${ambY})`}>
-                        <circle r="14" fill="rgba(0,245,255,0.15)" stroke="#00f5ff" strokeWidth="2" />
-                        <circle r="8" fill="#00f5ff" opacity="0.9" />
-                        <circle r="14" fill="none" stroke="#00f5ff" strokeWidth="1" opacity="0.5">
-                            <animate attributeName="r" values="14;24;14" dur="2s" repeatCount="indefinite" />
-                            <animate attributeName="opacity" values="0.5;0;0.5" dur="2s" repeatCount="indefinite" />
-                        </circle>
-                        <text textAnchor="middle" dy="4" fill="#000" fontSize="9" fontWeight="bold" fontFamily="monospace">AMB</text>
+                        <circle r="11" fill="rgba(45,212,191,0.2)" stroke="#2dd4bf" strokeWidth="2" />
+                        <circle r="7" fill="#2dd4bf" />
+                        <text textAnchor="middle" dy="3" fill="#0f172a" fontSize="8" fontWeight="bold" fontFamily="monospace">
+                            AMB
+                        </text>
                     </g>
                 </svg>
 
-                {/* Progress Bar */}
                 <div className="absolute bottom-0 left-0 right-0 h-1 bg-slate-800">
                     <div
-                        className="h-full bg-cyan-400 transition-all duration-300"
-                        style={{ width: `${animProgress}%`, boxShadow: '0 0 8px #00f5ff' }}
+                        className="h-full bg-teal-400 transition-all duration-300"
+                        style={{ width: `${effectiveProgress}%` }}
                     />
                 </div>
             </div>
 
-            {/* Stats row */}
-            <div className="flex justify-between mt-3 text-xs text-slate-400">
-                <span>Progress: <strong className="text-cyan-400">{Math.round(animProgress)}%</strong></span>
-                <span>ETA: <strong className="text-amber-400">{Math.max(0, Math.round((1 - animProgress / 100) * 18))} min</strong></span>
-                <span>Unit: <strong className="text-green-400">AMB-07</strong></span>
+            <div className="flex justify-between mt-3 text-xs text-slate-600">
+                <span>
+                    Simulated Progress: <strong className="text-teal-700">{Math.round(effectiveProgress)}%</strong>
+                </span>
+                <span>
+                    Est. Remaining:{' '}
+                    <strong className="text-amber-700">
+                        {Math.max(0, Math.round((1 - effectiveProgress / 100) * etaMinutes))} min
+                    </strong>
+                </span>
+                <span>
+                    Status: <strong className="uppercase text-slate-800">{status}</strong>
+                </span>
             </div>
         </div>
     );

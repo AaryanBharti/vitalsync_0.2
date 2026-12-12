@@ -3,390 +3,223 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import { useRef } from 'react';
 import Link from 'next/link';
 import {
-  Activity, Zap, Shield, Clock, Globe, ArrowRight, Heart,
-  Radio, Database, Lock, ChevronRight, Cpu
+  Activity, Shield, Clock, Globe, ArrowRight,
+  Radio, Database, Lock, ChevronRight, Cpu, FileCheck
 } from 'lucide-react';
 
-const STATS = [
-  { value: '< 90s', label: 'Avg. Transfer Initiation' },
-  { value: '47%', label: 'Reduction in Duplicate Tests' },
-  { value: '94.3%', label: 'Specialist Match Accuracy' },
-  { value: '3.2min', label: 'Saved Per Golden Hour Case' },
+const CAPABILITIES = [
+  { value: '2-Stage', label: 'Eligibility Gate + Weighted Ranking' },
+  { value: 'FHIR R4', label: 'Validated Bundle & OperationOutcome' },
+  { value: 'AES-256-GCM', label: 'Encrypted Packet + SHA-256 Audit' },
+  { value: '3s Polling', label: 'REST Sync + Cross-Tab Broadcast' },
 ];
 
 const FEATURES = [
   {
     icon: Cpu,
-    title: 'Smart Discovery Algorithm',
-    desc: 'Multi-factor AI scoring: specialization match, real-time bed load, distance matrix, and trauma center capability — all computed in milliseconds.',
-    color: '#00f5ff',
+    title: 'Two-Stage Hospital Matching',
+    desc: 'Stage 1 enforces hard eligibility (bed & ICU availability, on-duty specialist, helipad, and <120m capacity freshness). Stage 2 ranks eligible facilities by specialty fit, distance, and capacity.',
+    color: '#0d9488',
   },
   {
     icon: Radio,
-    title: 'Zero-Latency Handshake',
-    desc: 'Socket.io-powered instant notifications. Hospital B receives pre-arrival patient packet before the ambulance leaves Hospital A.',
-    color: '#00ff88',
-  },
-  {
-    icon: Globe,
-    title: 'Live Ambulance Tracking',
-    desc: 'Mapbox GL JS integration shows real-time ambulance location. Receiving team knows exactly when to be ready.',
-    color: '#a855f7',
-  },
-  {
-    icon: Database,
-    title: 'HL7 FHIR Interoperability',
-    desc: 'FHIR R4-compliant data architecture. Patient records, X-rays, and reports travel securely ahead of the patient.',
-    color: '#ffa500',
+    title: 'Honest Persistent Sync & Offline Outbox',
+    desc: 'REST HTTP polling (3s) paired with BroadcastChannel cross-tab sync, MongoDB + local fallback persistence, and an automatic localStorage outbox when offline.',
+    color: '#0284c7',
   },
   {
     icon: Shield,
-    title: 'Military-Grade Encryption',
-    desc: 'AES-256 encrypted document links, SHA-256 integrity hashing, and zero-trust access controls for patient privacy.',
-    color: '#ff3b6b',
+    title: 'Facility RBAC & Audit Trail',
+    desc: 'HMAC-signed HTTP-only facility sessions enforce sender vs. receiver permissions. Every login, referral handshake, acceptance, rejection, and validation failure is SHA-256 audited.',
+    color: '#dc2626',
+  },
+  {
+    icon: Database,
+    title: 'HL7 FHIR R4 Bundle Validation',
+    desc: 'Every outgoing referral constructs and validates Patient, LOINC-coded Vital Observation, and ServiceRequest resources, rejecting malformed clinical payloads with OperationOutcome.',
+    color: '#d97706',
+  },
+  {
+    icon: FileCheck,
+    title: 'DICOM Part-10 Header Inspector',
+    desc: 'In-browser binary parser inspects real .dcm Part-10 headers (DICM magic bytes, Modality, PatientName, StudyInstanceUID) without fabricating PACS connectivity.',
+    color: '#7c3aed',
   },
   {
     icon: Clock,
-    title: 'Golden Hour Optimizer',
-    desc: "Every second counts. VitalSync&apos;s scoring penalizes distance and rewards available specialists to maximize golden hour outcomes.",
-    color: '#ffd700',
+    title: 'Clinician-in-the-Loop Governance',
+    desc: 'Assistive decision support only. Receiving hospitals explicitly Accept or Reject referrals with documented reasons, and overrides require clinical sign-off.',
+    color: '#059669',
   },
 ];
 
 const FLOW_STEPS = [
-  { step: '01', title: 'ASSESS', desc: 'Triage & digitize patient at Hospital A', color: '#ff3b6b' },
-  { step: '02', title: 'DISCOVER', desc: 'Algorithm ranks optimal receiving hospitals', color: '#ffa500' },
-  { step: '03', title: 'HANDSHAKE', desc: 'Instant Socket.io notification to Hospital B', color: '#00f5ff' },
-  { step: '04', title: 'TRANSFER', desc: 'Pre-arrival packet sent, ambulance dispatched', color: '#a855f7' },
-  { step: '05', title: 'RECEIVE', desc: 'B team ready, no duplicate tests, zero delays', color: '#00ff88' },
+  { step: '01', title: 'AUTHENTICATE', desc: 'Facility signs in with scoped sender/receiver role', color: '#0284c7' },
+  { step: '02', title: 'ELIGIBILITY GATE', desc: 'Filter out full, stale, or mismatched hospitals', color: '#d97706' },
+  { step: '03', title: 'FHIR HANDSHAKE', desc: 'Validate Bundle, encrypt packet, persist & audit', color: '#0d9488' },
+  { step: '04', title: 'RECEIVER DECISION', desc: 'Hospital B explicitly Accepts or Rejects transfer', color: '#7c3aed' },
+  { step: '05', title: 'PRE-ARRIVAL READY', desc: 'Track status transitions and readiness checklist', color: '#059669' },
 ];
 
 export default function LandingPage() {
   const heroRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: heroRef });
   const opacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
-  const y = useTransform(scrollYProgress, [0, 1], [0, -100]);
+  const y = useTransform(scrollYProgress, [0, 1], [0, -80]);
 
   return (
     <main className="min-h-screen grid-bg overflow-x-hidden">
-      {/* Ambient Background */}
-      <div className="fixed inset-0 pointer-events-none z-0">
-        <div style={{
-          position: 'absolute', top: '10%', left: '20%', width: '500px', height: '500px',
-          background: 'radial-gradient(circle, rgba(0,245,255,0.06) 0%, transparent 70%)',
-          borderRadius: '50%', filter: 'blur(60px)',
-        }} />
-        <div style={{
-          position: 'absolute', bottom: '20%', right: '10%', width: '400px', height: '400px',
-          background: 'radial-gradient(circle, rgba(168,85,247,0.05) 0%, transparent 70%)',
-          borderRadius: '50%', filter: 'blur(60px)',
-        }} />
-      </div>
-
-      {/* Navigation */}
-      <nav className="relative z-10 border-b border-cyan-500/10 backdrop-blur-xl">
+      <nav className="relative z-10 border-b border-slate-200 bg-white/80 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="flex items-center gap-2"
-          >
-            <div className="relative">
-              <Activity size={24} className="text-cyan-400" style={{ filter: 'drop-shadow(0 0 8px #00f5ff)' }} />
-              <div className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-            </div>
-            <span className="text-xl font-black tracking-tight text-white">
-              Vital<span className="text-cyan-400" style={{ textShadow: '0 0 20px #00f5ff' }}>Sync</span>
+          <div className="flex items-center gap-2">
+            <Activity size={24} className="text-teal-600" />
+            <span className="text-xl font-black tracking-tight text-slate-900">
+              Vital<span className="text-teal-600">Sync</span>
             </span>
-            <span className="text-xs text-slate-500 border border-slate-700 px-2 py-0.5 rounded-full">v2.0</span>
-          </motion.div>
+            <span className="text-xs text-slate-600 border border-slate-300 px-2 py-0.5 rounded-full font-semibold">
+              v0.2 Prototype
+            </span>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="hidden md:flex items-center gap-6 text-sm text-slate-400"
-          >
-            <a href="#features" className="hover:text-cyan-400 transition-colors">Features</a>
-            <a href="#algorithm" className="hover:text-cyan-400 transition-colors">Algorithm</a>
-            <a href="#flow" className="hover:text-cyan-400 transition-colors">How It Works</a>
-          </motion.div>
+          <div className="hidden md:flex items-center gap-6 text-sm text-slate-600 font-medium">
+            <a href="#features" className="hover:text-teal-700 transition-colors">Capabilities</a>
+            <a href="#algorithm" className="hover:text-teal-700 transition-colors">Matching Engine</a>
+            <a href="#flow" className="hover:text-teal-700 transition-colors">Workflow</a>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="flex items-center gap-3"
-          >
-            <Link href="/dashboard">
-              <motion.button
-                whileHover={{ scale: 1.05, boxShadow: '0 0 30px rgba(0,245,255,0.5)' }}
-                whileTap={{ scale: 0.97 }}
-                className="px-4 py-2 rounded-xl text-sm font-bold text-black"
-                style={{ background: 'linear-gradient(135deg, #00f5ff, #0088ff)' }}
-              >
-                Launch Dashboard →
-              </motion.button>
+          <div className="flex items-center gap-3">
+            <Link href="/login">
+              <button className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 transition-colors shadow-sm">
+                Facility Login →
+              </button>
             </Link>
-          </motion.div>
+          </div>
         </div>
       </nav>
 
-      {/* HERO SECTION */}
-      <section ref={heroRef} className="relative z-10 min-h-[90vh] flex items-center justify-center py-20 px-6">
-        <motion.div style={{ opacity, y }} className="text-center max-w-6xl mx-auto">
+      <section ref={heroRef} className="relative z-10 py-20 px-6">
+        <motion.div style={{ opacity, y }} className="text-center max-w-5xl mx-auto">
+          <div className="inline-flex items-center gap-2 border border-teal-200 bg-teal-50 rounded-full px-4 py-1.5 text-xs text-teal-800 mb-6 font-semibold">
+            CLINICAL DECISION SUPPORT PROTOTYPE · HL7 FHIR R4 · RBAC + AUDIT TRAIL
+          </div>
 
-          {/* Badge */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="inline-flex items-center gap-2 border border-cyan-500/30 bg-cyan-500/5 rounded-full px-4 py-2 text-xs text-cyan-300 mb-8 font-medium"
-          >
-            <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-            HACKATHON DEMO · LIVE SYSTEM · GOLDEN HOUR PROTOCOL
-          </motion.div>
+          <h1 className="text-5xl md:text-7xl font-extrabold leading-tight tracking-tight mb-6 text-slate-900">
+            Emergency Interoperability,{' '}
+            <span className="gradient-text">Built Transparently</span>
+          </h1>
 
-          {/* Main Heading */}
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-          >
-            <h1 className="text-6xl md:text-8xl font-extrabold leading-none tracking-tight mb-4 text-slate-900">
-              SMART CARE
-              <br />
-              DIGITAL <span className="text-blue-600">PRECISION</span>
-            </h1>
-          </motion.div>
+          <p className="text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
+            VitalSync coordinates inter-facility emergency transfers with two-stage hospital eligibility filtering,
+            HL7 FHIR R4 Bundle validation, authenticated sender/receiver handshakes, and explicit clinical acceptance workflows.
+          </p>
 
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-            className="text-xl text-slate-400 max-w-3xl mx-auto mt-6 leading-relaxed"
-          >
-            VitalSync eliminates the silent killer of emergency medicine: <strong className="text-white">information gaps between hospitals</strong>.
-            When Hospital A repeats tests already done by Hospital B, patients die.
-            We fix this with real-time data interoperability, AI-driven hospital matching, and zero-latency handoffs.
-          </motion.p>
-
-          {/* CTA Buttons */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 }}
-            className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-10"
-          >
+          <div className="flex flex-wrap items-center justify-center gap-4 mt-10">
             <Link href="/login">
-              <motion.button
-                whileHover={{ scale: 1.05, boxShadow: '0 0 50px rgba(0,245,255,0.6)' }}
-                whileTap={{ scale: 0.97 }}
-                className="flex items-center gap-2 px-8 py-4 rounded-2xl text-lg font-bold text-black"
-                style={{ background: 'linear-gradient(135deg, #00f5ff, #00a8ff)', boxShadow: '0 0 30px rgba(0,245,255,0.4)' }}
-              >
-                <Lock size={20} />
-                Secure Portal Login
+              <button className="flex items-center gap-2 px-7 py-3.5 rounded-2xl text-base font-bold text-white bg-teal-600 hover:bg-teal-700 shadow-md transition-all">
+                <Lock size={18} />
+                Sign In to Facility Portal
                 <ArrowRight size={16} />
-              </motion.button>
+              </button>
             </Link>
-          </motion.div>
+            <Link href="/dashboard">
+              <button className="flex items-center gap-2 px-7 py-3.5 rounded-2xl text-base font-bold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 transition-all">
+                Sender Dashboard
+              </button>
+            </Link>
+            <Link href="/receiver">
+              <button className="flex items-center gap-2 px-7 py-3.5 rounded-2xl text-base font-bold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 transition-all">
+                Receiver Console
+              </button>
+            </Link>
+          </div>
 
-          {/* Stats */}
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.7 }}
-            className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-16 max-w-3xl mx-auto"
-          >
-            {STATS.map((s, i) => (
-              <motion.div
-                key={i}
-                whileHover={{ scale: 1.05 }}
-                className="glass-card p-4 text-center"
-              >
-                <div className="text-2xl font-black font-mono gradient-text">{s.value}</div>
-                <div className="text-xs text-slate-500 mt-1">{s.label}</div>
-              </motion.div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-14 max-w-4xl mx-auto">
+            {CAPABILITIES.map((c) => (
+              <div key={c.value} className="glass-card p-4 text-center border border-slate-200">
+                <div className="text-lg font-black font-mono text-teal-700">{c.value}</div>
+                <div className="text-xs text-slate-600 mt-1">{c.label}</div>
+              </div>
             ))}
-          </motion.div>
+          </div>
         </motion.div>
-
-        {/* Floating EKG decoration */}
-        <div className="absolute bottom-0 left-0 right-0 h-16 overflow-hidden opacity-20">
-          <svg width="100%" height="64" viewBox="0 0 1440 64" preserveAspectRatio="none">
-            <polyline
-              points="0,32 100,32 150,32 175,8 200,56 225,16 250,32 350,32 450,32 475,8 500,56 525,16 550,32 650,32 750,32 775,8 800,56 825,16 850,32 950,32 1050,32 1075,8 1100,56 1125,16 1150,32 1250,32 1350,32 1375,8 1400,56 1440,32"
-              fill="none"
-              stroke="#00f5ff"
-              strokeWidth="2"
-            />
-          </svg>
-        </div>
       </section>
 
-      {/* THE PROBLEM SECTION */}
-      <section className="relative z-10 py-20 px-6">
-        <div className="max-w-5xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            className="glass-card-red p-10 text-center"
-          >
-            <div className="text-4xl mb-4">💔</div>
-            <h2 className="text-3xl font-black text-white mb-4" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-              The <span className="text-red-400">Silent Killer</span> in Emergency Medicine
-            </h2>
-            <p className="text-slate-300 text-lg max-w-3xl mx-auto leading-relaxed">
-              A trauma patient reaches Hospital A. Emergency team spends <strong className="text-red-400">47 critical minutes</strong> repeating CT scans
-              already done by the paramedics. They transfer to Hospital B — but Hospital B&apos;s neurosurgeon is off-duty.
-              They transfer again. By the time they reach the right specialist,
-              the <strong className="text-white">Golden Hour has expired</strong>.
-            </p>
-            <div className="mt-6 flex justify-center gap-8 text-sm">
-              <div className="text-center">
-                <div className="text-3xl font-black text-red-400">1.35M</div>
-                <div className="text-slate-500">Preventable deaths/year globally</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-black text-red-400">60 min</div>
-                <div className="text-slate-500">The Golden Hour window</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-black text-red-400">78%</div>
-                <div className="text-slate-500">Cases with preventable delays</div>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* FEATURES */}
-      <section id="features" className="relative z-10 py-20 px-6">
+      <section id="features" className="relative z-10 py-16 px-6">
         <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-12"
-          >
-            <h2 className="text-4xl font-black text-white mb-4" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-              Mission-Critical <span className="gradient-text">Technology Stack</span>
-            </h2>
-            <p className="text-slate-400">Built for emergency rooms, not conference rooms</p>
-          </motion.div>
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-black text-slate-900 mb-3">Implemented Engineering Architecture</h2>
+            <p className="text-slate-600 text-sm">
+              Demo seed fixtures are visibly separated from persistent live referrals; synthetic ML endpoints are labeled experimental.
+            </p>
+          </div>
 
           <div className="grid md:grid-cols-3 gap-6">
-            {FEATURES.map((f, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                whileHover={{ scale: 1.02, y: -4 }}
-                className="glass-card p-6"
-                style={{ borderColor: f.color + '30' }}
-              >
+            {FEATURES.map((f) => (
+              <div key={f.title} className="glass-card p-6 border border-slate-200">
                 <div
                   className="w-10 h-10 rounded-xl flex items-center justify-center mb-4"
-                  style={{ background: f.color + '15', border: `1px solid ${f.color}40` }}
+                  style={{ background: `${f.color}15`, border: `1px solid ${f.color}40` }}
                 >
                   <f.icon size={20} style={{ color: f.color }} />
                 </div>
-                <h3 className="text-base font-bold text-white mb-2">{f.title}</h3>
-                <p className="text-sm text-slate-400 leading-relaxed">{f.desc}</p>
-              </motion.div>
+                <h3 className="text-base font-bold text-slate-900 mb-2">{f.title}</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">{f.desc}</p>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ALGORITHM SECTION */}
-      <section id="algorithm" className="relative z-10 py-20 px-6 bg-gradient-to-b from-transparent to-cyan-500/3">
+      <section id="algorithm" className="relative z-10 py-16 px-6">
         <div className="max-w-5xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-12"
-          >
-            <h2 className="text-4xl font-black text-white mb-4" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-              The <span className="neon-text">Brain</span> — findOptimalHospital()
+          <div className="glass-card p-8 border border-slate-200">
+            <h2 className="text-2xl font-black text-slate-900 mb-2">
+              Two-Stage Matching: <span className="text-teal-700 font-mono">evaluateHospitals()</span>
             </h2>
-          </motion.div>
-          <div className="glass-card p-8">
+            <p className="text-sm text-slate-600 mb-6">
+              Hospitals with 0 beds, 0 ICU beds when required, missing on-duty specialists, transfer diversion, or capacity feeds older than 120 minutes are excluded in Stage 1 before ranking.
+            </p>
             <div className="grid md:grid-cols-2 gap-6">
               {[
-                { label: 'Specialization Match', score: 40, color: '#00f5ff', desc: 'Prioritizes Neuro/Ortho for trauma, Cardio for STEMI, Peds for child cases' },
-                { label: 'Distance Score', score: 30, color: '#a855f7', desc: 'Haversine formula + ambulance speed factor = real ETA computation' },
-                { label: 'Resource Load', score: 20, color: '#00ff88', desc: 'Live bed availability, ICU slots, penalizes overloaded hospitals' },
-                { label: 'Success Rate + Trauma Level', score: 10, color: '#ffd700', desc: 'Historical outcomes + Level I Trauma Center bonus' },
-              ].map((item, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, x: -20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.1 }}
-                  className="space-y-2"
-                >
+                { label: 'Specialization & On-Duty Match', score: 40, color: '#0d9488' },
+                { label: 'Haversine Distance / ETA', score: 30, color: '#6366f1' },
+                { label: 'Bed & ICU Headroom + Freshness', score: 20, color: '#10b981' },
+                { label: 'Trauma Level, Verification & Outcomes', score: 10, color: '#d97706' },
+              ].map((item) => (
+                <div key={item.label} className="space-y-1.5">
                   <div className="flex justify-between text-sm">
-                    <span className="font-bold" style={{ color: item.color }}>{item.label}</span>
-                    <span className="font-mono text-slate-400">{item.score} pts</span>
+                    <span className="font-bold text-slate-800">{item.label}</span>
+                    <span className="font-mono text-slate-600">{item.score} pts</span>
                   </div>
-                  <div className="w-full bg-slate-800 rounded-full h-2">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      whileInView={{ width: `${item.score}%` }}
-                      viewport={{ once: true }}
-                      transition={{ duration: 1, ease: 'easeOut', delay: i * 0.1 }}
+                  <div className="w-full bg-slate-200 rounded-full h-2">
+                    <div
                       className="h-full rounded-full"
-                      style={{ background: item.color, boxShadow: `0 0 8px ${item.color}66` }}
+                      style={{ width: `${item.score * 2}%`, background: item.color }}
                     />
                   </div>
-                  <p className="text-xs text-slate-500">{item.desc}</p>
-                </motion.div>
+                </div>
               ))}
-            </div>
-            <div className="mt-6 p-4 rounded-xl bg-black/30 border border-cyan-500/10">
-              <code className="text-xs text-cyan-300 font-mono">
-                {'const ranked = findOptimalHospital(patientCase, hospitals)\n  .filter(h => h.totalScore >= 50)\n  .sort((a, b) => b.totalScore - a.totalScore);'}
-              </code>
             </div>
           </div>
         </div>
       </section>
 
-      {/* FLOW SECTION */}
-      <section id="flow" className="relative z-10 py-20 px-6">
+      <section id="flow" className="relative z-10 py-16 px-6">
         <div className="max-w-6xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-12"
-          >
-            <h2 className="text-4xl font-black text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-              The <span className="gradient-text">Golden Hour</span> Protocol
-            </h2>
-          </motion.div>
-          <div className="flex flex-col md:flex-row items-center gap-0">
+          <h2 className="text-3xl font-black text-slate-900 text-center mb-10">Inter-Facility Transfer Protocol</h2>
+          <div className="flex flex-col md:flex-row items-center justify-center gap-2">
             {FLOW_STEPS.map((step, i) => (
-              <div key={i} className="flex items-center gap-0 flex-col md:flex-row w-full md:w-auto">
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.15 }}
-                  className="flex flex-col items-center text-center p-6 rounded-2xl w-full md:w-40 border"
-                  style={{ borderColor: step.color + '40', background: step.color + '08' }}
+              <div key={step.step} className="flex items-center gap-2 flex-col md:flex-row w-full md:w-auto">
+                <div
+                  className="flex flex-col items-center text-center p-5 rounded-2xl w-full md:w-44 border bg-white"
+                  style={{ borderColor: `${step.color}50` }}
                 >
-                  <div className="text-2xl font-black font-mono mb-2" style={{ color: step.color }}>{step.step}</div>
-                  <div className="text-sm font-bold text-white">{step.title}</div>
-                  <div className="text-xs text-slate-500 mt-1">{step.desc}</div>
-                </motion.div>
+                  <div className="text-xl font-black font-mono mb-1" style={{ color: step.color }}>{step.step}</div>
+                  <div className="text-xs font-bold text-slate-900">{step.title}</div>
+                  <div className="text-xs text-slate-600 mt-1">{step.desc}</div>
+                </div>
                 {i < FLOW_STEPS.length - 1 && (
-                  <ChevronRight size={24} className="text-slate-600 flex-shrink-0 md:block hidden" />
+                  <ChevronRight size={20} className="text-slate-400 flex-shrink-0 md:block hidden" />
                 )}
               </div>
             ))}
@@ -394,42 +227,10 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* FINAL CTA */}
-      <section className="relative z-10 py-20 px-6 text-center">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="max-w-3xl mx-auto"
-        >
-          <div className="glass-card p-12">
-            <div className="text-5xl mb-4">🚑</div>
-            <h2 className="text-4xl font-black text-white mb-4" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-              The next patient cannot wait.
-            </h2>
-            <p className="text-slate-400 mb-8">
-              Experience the full VitalSync platform — from emergency intake to pre-arrival readiness.
-            </p>
-            <Link href="/dashboard">
-              <motion.button
-                whileHover={{ scale: 1.05, boxShadow: '0 0 60px rgba(0,245,255,0.7)' }}
-                whileTap={{ scale: 0.97 }}
-                className="px-10 py-4 rounded-2xl text-xl font-black text-black"
-                style={{ background: 'linear-gradient(135deg, #00f5ff, #00ff88)', boxShadow: '0 0 40px rgba(0,245,255,0.5)' }}
-              >
-                ⚡ LAUNCH VITALSYNC DASHBOARD
-              </motion.button>
-            </Link>
-          </div>
-        </motion.div>
-      </section>
-
-      {/* Footer */}
-      <footer className="relative z-10 border-t border-cyan-500/10 py-6 text-center text-slate-600 text-xs">
-        <p>VitalSync · Emergency Medical Interoperability Platform · HL7 FHIR R4 · Built for the Golden Hour</p>
-        <p className="mt-1">MongoDB · Next.js 14 · Socket.io · Mapbox GL · Framer Motion</p>
+      <footer className="relative z-10 border-t border-slate-200 bg-white/60 py-6 text-center text-slate-600 text-xs">
+        <p>VitalSync v0.2 · Assistive Clinical Coordination Prototype · Not an Autonomous Medical Device</p>
+        <p className="mt-1">Next.js 14 · TypeScript · HL7 FHIR R4 Validation · Mongoose / Local Fallback · FastAPI (Experimental ML)</p>
       </footer>
     </main>
   );
 }
-

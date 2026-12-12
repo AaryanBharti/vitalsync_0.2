@@ -80,24 +80,45 @@ const PatientRecordSchema = new Schema<IPatientRecord>(
 );
 
 // ReferralHandshake - tracks transfer status
+export type ReferralStatus =
+    | 'pending'
+    | 'accepted'
+    | 'rejected'
+    | 'en-route'
+    | 'arrived'
+    | 'cancelled';
+
 export interface IReferralHandshake extends Document {
     referralId: string;
     patientId: string;
+    patientName?: string;
     fromHospital: { id: string; name: string; lat: number; lng: number };
     toHospital: { id: string; name: string; lat: number; lng: number };
-    status: 'pending' | 'accepted' | 'en-route' | 'arrived' | 'cancelled';
+    status: ReferralStatus;
     initiatedAt: Date;
     acceptedAt?: Date;
+    rejectedAt?: Date;
+    rejectionReason?: string;
     enRouteAt?: Date;
     arrivedAt?: Date;
     cancelledAt?: Date;
     cancelReason?: string;
+    eta?: number;
+    condition?: string;
     ambulanceId?: string;
     ambulanceLat?: number;
     ambulanceLng?: number;
     preArrivalPacketSent: boolean;
     urgencyLevel: 'critical' | 'high' | 'moderate';
     notes: string;
+    fhirValidated?: boolean;
+    payloadHash?: string;
+    encryptedPacket?: {
+        algorithm: string;
+        ciphertext: string;
+        sha256: string;
+    };
+    fhirBundle?: Record<string, unknown>;
     fullPatientData?: Record<string, unknown>;
 }
 
@@ -105,6 +126,7 @@ const ReferralHandshakeSchema = new Schema<IReferralHandshake>(
     {
         referralId: { type: String, required: true, unique: true, index: true },
         patientId: { type: String, required: true, index: true },
+        patientName: { type: String },
         fromHospital: {
             id: { type: String },
             name: { type: String },
@@ -119,21 +141,33 @@ const ReferralHandshakeSchema = new Schema<IReferralHandshake>(
         },
         status: {
             type: String,
-            enum: ['pending', 'accepted', 'en-route', 'arrived', 'cancelled'],
+            enum: ['pending', 'accepted', 'rejected', 'en-route', 'arrived', 'cancelled'],
             default: 'pending',
         },
         initiatedAt: { type: Date, default: Date.now },
         acceptedAt: { type: Date },
+        rejectedAt: { type: Date },
+        rejectionReason: { type: String },
         enRouteAt: { type: Date },
         arrivedAt: { type: Date },
         cancelledAt: { type: Date },
         cancelReason: { type: String },
+        eta: { type: Number },
+        condition: { type: String },
         ambulanceId: { type: String },
         ambulanceLat: { type: Number },
         ambulanceLng: { type: Number },
         preArrivalPacketSent: { type: Boolean, default: false },
         urgencyLevel: { type: String, enum: ['critical', 'high', 'moderate'] },
         notes: { type: String },
+        fhirValidated: { type: Boolean, default: false },
+        payloadHash: { type: String },
+        encryptedPacket: {
+            algorithm: { type: String },
+            ciphertext: { type: String },
+            sha256: { type: String },
+        },
+        fhirBundle: { type: Schema.Types.Mixed },
         fullPatientData: { type: Schema.Types.Mixed },
     },
     { timestamps: true }
