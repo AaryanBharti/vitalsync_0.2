@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-12T12:23:52.189Z",
+  "generatedAt": "2026-12-12T13:01:03.779Z",
   "totalScenarios": 30,
   "passed": 30,
   "failed": 0,
   "passRatePercent": 100,
-  "avgLatencyMs": 0.246,
+  "avgLatencyMs": 0.168,
   "results": [
     {
       "id": 1,
       "category": "Eligibility & Routing",
       "name": "Critical TBI trauma requiring ICU routes to trauma+neuro center",
       "passed": true,
-      "durationMs": 1.256,
+      "durationMs": 0.8,
       "details": "eligible=2, top=AIIMS Neuro, excluded=5"
     },
     {
@@ -19,7 +19,7 @@
       "category": "Eligibility & Routing",
       "name": "STEMI cardiac arrest requiring ICU routes to Fortis Heart",
       "passed": true,
-      "durationMs": 0.236,
+      "durationMs": 0.17,
       "details": "eligible=1, top=Fortis Heart, excluded=6"
     },
     {
@@ -27,7 +27,7 @@
       "category": "Eligibility & Routing",
       "name": "Acute ischemic stroke routes to AIIMS Neuro",
       "passed": true,
-      "durationMs": 0.143,
+      "durationMs": 0.115,
       "details": "eligible=2, top=AIIMS Neuro, excluded=5"
     },
     {
@@ -35,7 +35,7 @@
       "category": "Eligibility & Routing",
       "name": "Pediatric polytrauma routes to Rainbow Pediatrics",
       "passed": true,
-      "durationMs": 0.108,
+      "durationMs": 0.089,
       "details": "eligible=1, top=Rainbow Pediatrics, excluded=6"
     },
     {
@@ -43,7 +43,7 @@
       "category": "Eligibility & Routing",
       "name": "Major thermal burn routes to Safdarjung Burn (with aging warning)",
       "passed": true,
-      "durationMs": 0.104,
+      "durationMs": 0.05,
       "details": "eligible=1, top=Safdarjung Burn, excluded=6"
     },
     {
@@ -51,7 +51,7 @@
       "category": "Eligibility & Routing",
       "name": "Air-ambulance trauma case excludes facilities without helipad",
       "passed": true,
-      "durationMs": 0.077,
+      "durationMs": 0.051,
       "details": "eligible=1, top=Apollo Trauma, excluded=6"
     },
     {
@@ -59,7 +59,7 @@
       "category": "Eligibility & Routing",
       "name": "Excludes current sending hospital from receiving list",
       "passed": true,
-      "durationMs": 0.135,
+      "durationMs": 0.096,
       "details": "eligible=1, top=Apollo Trauma, excluded=6"
     },
     {
@@ -67,7 +67,7 @@
       "category": "Eligibility & Routing",
       "name": "Critical cardiac + helipad required routes to Fortis Heart",
       "passed": true,
-      "durationMs": 0.073,
+      "durationMs": 0.05,
       "details": "eligible=1, top=Fortis Heart, excluded=6"
     },
     {
@@ -75,7 +75,7 @@
       "category": "Eligibility & Routing",
       "name": "Stale (>120m) & 0-ICU facility excluded even when geographically closest",
       "passed": true,
-      "durationMs": 0.1,
+      "durationMs": 0.079,
       "details": "eligible=2, top=AIIMS Neuro, excluded=5"
     },
     {
@@ -83,7 +83,7 @@
       "category": "Eligibility & Routing",
       "name": "No eligible facility when all hospitals on diversion or full",
       "passed": true,
-      "durationMs": 0.095,
+      "durationMs": 0.073,
       "details": "eligible=0, top=NONE, excluded=7"
     },
     {
@@ -91,7 +91,7 @@
       "category": "Capacity & Freshness",
       "name": "Capacity boundary stress case #1",
       "passed": true,
-      "durationMs": 0.305,
+      "durationMs": 0.206,
       "details": "eligible=1, top=Apollo Trauma (Fresh)"
     },
     {
@@ -99,7 +99,7 @@
       "category": "Capacity & Freshness",
       "name": "Capacity boundary stress case #2",
       "passed": true,
-      "durationMs": 0.11,
+      "durationMs": 0.06,
       "details": "eligible=0, top=NONE (N/A)"
     },
     {
@@ -107,7 +107,7 @@
       "category": "Capacity & Freshness",
       "name": "Capacity boundary stress case #3",
       "passed": true,
-      "durationMs": 0.085,
+      "durationMs": 0.066,
       "details": "eligible=1, top=AIIMS Neuro (Fresh)"
     },
     {
@@ -115,7 +115,7 @@
       "category": "Capacity & Freshness",
       "name": "Capacity boundary stress case #4",
       "passed": true,
-      "durationMs": 0.054,
+      "durationMs": 0.04,
       "details": "eligible=0, top=NONE (N/A)"
     },
     {
@@ -123,7 +123,7 @@
       "category": "Capacity & Freshness",
       "name": "Capacity boundary stress case #5",
       "passed": true,
-      "durationMs": 0.081,
+      "durationMs": 0.061,
       "details": "eligible=1, top=Apollo Trauma (Fresh)"
     },
     {
@@ -131,7 +131,7 @@
       "category": "Capacity & Freshness",
       "name": "Capacity boundary stress case #6",
       "passed": true,
-      "durationMs": 0.058,
+      "durationMs": 0.049,
       "details": "eligible=1, top=Safdarjung Burn (Aging)"
     },
     {
@@ -139,7 +139,7 @@
       "category": "FHIR R4 Validation",
       "name": "Valid trauma Bundle passes FHIR R4 validation",
       "passed": true,
-      "durationMs": 0.901,
+      "durationMs": 0.629,
       "details": "valid=true, errors=0"
     },
     {
@@ -147,7 +147,7 @@
       "category": "FHIR R4 Validation",
       "name": "Valid cardiac Bundle passes FHIR R4 validation",
       "passed": true,
-      "durationMs": 0.137,
+      "durationMs": 0.091,
       "details": "valid=true, errors=0"
     },
     {
@@ -155,7 +155,7 @@
       "category": "FHIR R4 Validation",
       "name": "Rejects non-Bundle resourceType with OperationOutcome",
       "passed": true,
-      "durationMs": 0.049,
+      "durationMs": 0.03,
       "details": "valid=false, errors=2"
     },
     {
@@ -163,7 +163,7 @@
       "category": "FHIR R4 Validation",
       "name": "Rejects empty Bundle.entry array",
       "passed": true,
-      "durationMs": 0.023,
+      "durationMs": 0.015,
       "details": "valid=false, errors=1"
     },
     {
@@ -171,7 +171,7 @@
       "category": "FHIR R4 Validation",
       "name": "Rejects physiological out-of-range SpO2 (145%)",
       "passed": true,
-      "durationMs": 0.12,
+      "durationMs": 0.079,
       "details": "valid=false, errors=1"
     },
     {
@@ -179,7 +179,7 @@
       "category": "FHIR R4 Validation",
       "name": "Rejects out-of-range GCS (22)",
       "passed": true,
-      "durationMs": 0.082,
+      "durationMs": 0.053,
       "details": "valid=false, errors=1"
     },
     {
@@ -187,7 +187,7 @@
       "category": "Security & RBAC",
       "name": "Unauthenticated referral creation is blocked",
       "passed": true,
-      "durationMs": 0.141,
+      "durationMs": 0.119,
       "details": "Authentication required. Sign in at /login."
     },
     {
@@ -195,7 +195,7 @@
       "category": "Security & RBAC",
       "name": "Receiver cannot spoof outgoing sender referral",
       "passed": true,
-      "durationMs": 0.034,
+      "durationMs": 0.021,
       "details": "Role \"receiver\" cannot initiate outgoing referrals. Sender role required."
     },
     {
@@ -203,7 +203,7 @@
       "category": "Security & RBAC",
       "name": "Receiver can only accept referrals addressed to its own facility",
       "passed": true,
-      "durationMs": 0.103,
+      "durationMs": 0.038,
       "details": "own=true, other=false"
     },
     {
@@ -211,7 +211,7 @@
       "category": "Security & Crypto",
       "name": "AES-256-GCM encryption + decryption round-trip preserves SHA-256",
       "passed": true,
-      "durationMs": 1.803,
+      "durationMs": 1.201,
       "details": "sha256=8a7da5a8a8c2..."
     },
     {
@@ -219,7 +219,7 @@
       "category": "DICOM Interop",
       "name": "Parses valid DICOM Part-10 binary tags accurately",
       "passed": true,
-      "durationMs": 0.642,
+      "durationMs": 0.462,
       "details": "tags=6, modality=CT"
     },
     {
@@ -227,7 +227,7 @@
       "category": "DICOM Interop",
       "name": "Rejects non-DICOM binary payload cleanly",
       "passed": true,
-      "durationMs": 0.068,
+      "durationMs": 0.047,
       "details": "Missing \"DICM\" magic bytes at offset 128 (found \"\")."
     },
     {
@@ -235,7 +235,7 @@
       "category": "Offline & Rejection Flow",
       "name": "Hospital rejection triggers deterministic re-route to #2 eligible facility",
       "passed": true,
-      "durationMs": 0.21,
+      "durationMs": 0.161,
       "details": "primary=AIIMS Neuro -> rejected -> fallback=Apollo Trauma"
     },
     {
@@ -243,7 +243,7 @@
       "category": "Sender Auth",
       "name": "Authenticated sender allowed only for own facility",
       "passed": true,
-      "durationMs": 0.055,
+      "durationMs": 0.054,
       "details": "own=true, spoof=false"
     }
   ]

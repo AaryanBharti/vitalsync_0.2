@@ -4,6 +4,7 @@ import { recordAuditEvent } from '@/lib/audit';
 import { sha256Hex } from '@/lib/crypto';
 import {
     getStoredReferralById,
+    listStoredReferrals,
     updateStoredReferralStatus,
 } from '@/lib/referralStore';
 import { ReferralStatus } from '@/models/PatientRecord';
@@ -75,10 +76,42 @@ export async function PATCH(
             );
         }
 
+        // Multi-hospital first-accept lock
+        if (nextStatus === 'accepted' && existing.caseGroupId) {
+            const { referrals: all } = await listStoredReferrals(50);
+            const alreadyAccepted = all.find(
+                (r) =>
+                    r.caseGroupId === existing.caseGroupId &&
+                    r.referralId !== existing.referralId &&
+                    (r.status === 'accepted' || r.status === 'en-route' || r.status === 'arrived')
+            );
+            if (alreadyAccepted) {
+                return NextResponse.json(
+                    {
+                        error: `Case already accepted by "${alreadyAccepted.toHospital}" (${alreadyAccepted.referralId}). Duplicate acceptance blocked.`,
+                    },
+                    { status: 409 }
+                );
+            }
+        }
+
+        const handover =
+            nextStatus === 'arrived'
+                ? {
+                      acknowledgedBy: session!.hospitalName,
+                      acknowledgedAt: new Date().toISOString(),
+                      receivingClinicianNotes: body.receivingClinicianNotes
+                          ? String(body.receivingClinicianNotes)
+                          : undefined,
+                      consentVerified: body.consentVerified !== false,
+                  }
+                : undefined;
+
         const { referral: updated, storageMode } = await updateStoredReferralStatus(referralId, {
             status: nextStatus,
             rejectionReason,
             toHospital: toHospitalOverride,
+            handover,
         });
 
         const auditAction =

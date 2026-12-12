@@ -24,6 +24,13 @@ export interface StoredReferral {
     eta: number;
     condition: string;
     fhirValidated: boolean;
+    caseGroupId?: string;
+    handover?: {
+        acknowledgedBy: string;
+        acknowledgedAt: string;
+        receivingClinicianNotes?: string;
+        consentVerified: boolean;
+    };
     payloadHash?: string;
     encryptedPacket?: {
         algorithm: string;
@@ -203,6 +210,7 @@ export async function updateStoredReferralStatus(
         rejectionReason?: string;
         cancelReason?: string;
         toHospital?: string;
+        handover?: StoredReferral['handover'];
     }
 ): Promise<{ referral: StoredReferral | null; storageMode: StorageMode }> {
     const nowIso = new Date().toISOString();
@@ -260,7 +268,7 @@ export async function updateStoredReferralStatus(
               }
             : {}),
         ...(patch.status === 'en-route' ? { enRouteAt: nowIso } : {}),
-        ...(patch.status === 'arrived' ? { arrivedAt: nowIso } : {}),
+        ...(patch.status === 'arrived' ? { arrivedAt: nowIso, ...(patch.handover ? { handover: patch.handover } : {}) } : {}),
         ...(patch.status === 'cancelled' ? { cancelledAt: nowIso } : {}),
     };
     items[idx] = next;

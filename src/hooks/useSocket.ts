@@ -88,6 +88,13 @@ export function useRealtime() {
             await flushOutbox();
 
             const res = await fetch('/api/sync/referrals', { cache: 'no-store' });
+            if (res.status === 401) {
+                setConnectionState('degraded');
+                setLiveReferrals([]);
+                setNotifications([]);
+                setSyncError('Sign in at /login to sync facility referrals.');
+                return;
+            }
             if (!res.ok) {
                 throw new Error(`HTTP ${res.status}`);
             }

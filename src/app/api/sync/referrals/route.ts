@@ -7,13 +7,33 @@ import { createStoredReferral, listStoredReferrals } from '@/lib/referralStore';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+    const session = getSessionFromRequest(request);
+    if (!session) {
+        return NextResponse.json(
+            { error: 'Authentication required to access referral records.' },
+            { status: 401 }
+        );
+    }
+
     try {
-        const { referrals, storageMode } = await listStoredReferrals(25);
+        const { referrals, storageMode } = await listStoredReferrals(50);
+        const scoped = referrals.filter((r) => {
+            if (session.role === 'admin') return true;
+            if (session.role === 'sender') {
+                return r.fromHospital.toLowerCase() === session.hospitalName.toLowerCase();
+            }
+            return (
+                r.toHospital.toLowerCase() === session.hospitalName.toLowerCase() ||
+                r.toHospital.startsWith('ALL')
+            );
+        });
+
         return NextResponse.json({
-            referrals,
+            referrals: scoped,
             storageMode,
-            count: referrals.length,
+            count: scoped.length,
+            facility: session.hospitalName,
             serverTime: new Date().toISOString(),
         });
     } catch (error) {
@@ -58,6 +78,24 @@ export async function POST(request: NextRequest) {
             return NextResponse.json(
                 { error: 'patientId, fromHospital, and toHospital are required.' },
                 { status: 400 }
+            );
+        }
+
+        // Duplicate referral protection
+        const { referrals: existingReferrals } = await listStoredReferrals(50);
+        const duplicate = existingReferrals.find(
+            (r) =>
+                r.patientId === patientId &&
+                r.toHospital.toLowerCase() === toHospital.toLowerCase() &&
+                (r.status === 'pending' || r.status === 'accepted' || r.status === 'en-route')
+        );
+        if (duplicate) {
+            return NextResponse.json(
+                {
+                    error: `Duplicate referral blocked: active referral "${duplicate.referralId}" (${duplicate.status}) already exists for ${patientId} -> ${toHospital}.`,
+                    existingReferralId: duplicate.referralId,
+                },
+                { status: 409 }
             );
         }
 
