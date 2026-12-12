@@ -65,8 +65,6 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
-
 #### Available Scripts
 
 - `npm run dev` — Start the Next.js development server
@@ -76,13 +74,11 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 #### Environment Variables
 
-Create a `.env.local` file (or configure in your deployment platform):
+Create a `.env.local` file (or configure in your deployment platform) with your MongoDB connection string:
 
 ```env
-MONGODB_URI=mongodb://localhost:27017/vitalsync
+MONGODB_URI=<your-mongodb-connection-string>
 ```
-
-If `MONGODB_URI` is omitted, `src/lib/db.ts` defaults to `mongodb://localhost:27017/vitalsync`.
 
 ### 2. Python ML Microservice (Optional)
 
@@ -94,7 +90,7 @@ pip install -r requirements.txt
 uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-Interactive API docs are available at `http://localhost:8000/docs` (health check at `/health`). If using `/analyze-text` with Hugging Face, configure `HUGGINGFACE_API_KEY` in `.env`.
+Interactive Swagger API docs are served at the `/docs` route (health check at `/health`). If using `/analyze-text` with Hugging Face, configure `HUGGINGFACE_API_KEY` in `.env`.
 
 ---
 
