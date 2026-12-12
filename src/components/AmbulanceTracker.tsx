@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { Navigation } from 'lucide-react';
+import { Navigation, LocateFixed, ExternalLink } from 'lucide-react';
 
 interface AmbulanceTrackerProps {
+    referralId?: string;
     fromLat: number;
     fromLng: number;
     toLat: number;
@@ -14,19 +15,8 @@ interface AmbulanceTrackerProps {
     progress?: number;
 }
 
-function latLngToXY(
-    lat: number,
-    lng: number,
-    bounds: { minLat: number; maxLat: number; minLng: number; maxLng: number },
-    width: number,
-    height: number
-) {
-    const x = ((lng - bounds.minLng) / (bounds.maxLng - bounds.minLng)) * width;
-    const y = height - ((lat - bounds.minLat) / (bounds.maxLat - bounds.minLat)) * height;
-    return { x, y };
-}
-
 export default function AmbulanceTracker({
+    referralId,
     fromLat,
     fromLng,
     toLat,
@@ -38,24 +28,19 @@ export default function AmbulanceTracker({
     progress = 0,
 }: AmbulanceTrackerProps) {
     const [animProgress, setAnimProgress] = useState(progress);
+    const [gpsMode, setGpsMode] = useState<'SIMULATED_DEMO_GPS' | 'LIVE_DEVICE_GPS' | 'LAST_KNOWN_GPS'>('SIMULATED_DEMO_GPS');
+    const [deviceCoords, setDeviceCoords] = useState<{ lat: number; lng: number; updatedAt: string } | null>(null);
+    const [gpsError, setGpsError] = useState<string | null>(null);
     const animRef = useRef<NodeJS.Timeout | null>(null);
 
-    const bounds = {
-        minLat: Math.min(fromLat, toLat) - 0.05,
-        maxLat: Math.max(fromLat, toLat) + 0.05,
-        minLng: Math.min(fromLng, toLng) - 0.05,
-        maxLng: Math.max(fromLng, toLng) + 0.05,
-    };
+    const effectiveProgress =
+        status === 'arrived' ? 100 : status === 'pending' || status === 'rejected' ? 0 : animProgress;
 
-    const W = 480,
-        H = 240;
+    const simLat = fromLat + (toLat - fromLat) * (effectiveProgress / 100);
+    const simLng = fromLng + (toLng - fromLng) * (effectiveProgress / 100);
 
-    const from = latLngToXY(fromLat, fromLng, bounds, W, H);
-    const to = latLngToXY(toLat, toLng, bounds, W, H);
-
-    const effectiveProgress = status === 'arrived' ? 100 : status === 'pending' || status === 'rejected' ? 0 : animProgress;
-    const ambX = from.x + (to.x - from.x) * (effectiveProgress / 100);
-    const ambY = from.y + (to.y - from.y) * (effectiveProgress / 100);
+    const activeLat = deviceCoords ? deviceCoords.lat : simLat;
+    const activeLng = deviceCoords ? deviceCoords.lng : simLng;
 
     useEffect(() => {
         if (animRef.current) clearInterval(animRef.current);
@@ -67,95 +52,140 @@ export default function AmbulanceTracker({
             setAnimProgress(0);
             return;
         }
-
         let p = progress;
         animRef.current = setInterval(() => {
             p = Math.min(p + 0.4, 95);
             setAnimProgress(p);
             if (p >= 95 && animRef.current) clearInterval(animRef.current);
-        }, 120);
+        }, 150);
         return () => {
             if (animRef.current) clearInterval(animRef.current);
         };
     }, [fromLat, fromLng, toLat, toLng, status, progress]);
 
+    useEffect(() => {
+        if (!referralId) return;
+        fetch(`/api/sync/gps?referralId=${encodeURIComponent(referralId)}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => {
+                if (d?.ping) {
+                    setDeviceCoords({
+                        lat: d.ping.lat,
+                        lng: d.ping.lng,
+                        updatedAt: d.ping.recordedAt,
+                    });
+                    setGpsMode(d.ping.source === 'device-gps' ? 'LAST_KNOWN_GPS' : 'SIMULATED_DEMO_GPS');
+                }
+            })
+            .catch(() => {});
+    }, [referralId]);
+
+    const handleShareDeviceGps = () => {
+        setGpsError(null);
+        if (typeof navigator === 'undefined' || !navigator.geolocation) {
+            setGpsError('Browser geolocation is not supported on this device.');
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(
+            async (pos) => {
+                const lat = pos.coords.latitude;
+                const lng = pos.coords.longitude;
+                setDeviceCoords({ lat, lng, updatedAt: new Date().toISOString() });
+                setGpsMode('LIVE_DEVICE_GPS');
+                if (referralId) {
+                    await fetch('/api/sync/gps', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            referralId,
+                            lat,
+                            lng,
+                            speedKmh: pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : undefined,
+                            source: 'device-gps',
+                        }),
+                    }).catch(() => {});
+                }
+            },
+            (err) => {
+                setGpsError(err.message || 'Location permission denied.');
+            },
+            { enableHighAccuracy: true, timeout: 8000 }
+        );
+    };
+
+    const pad = 0.03;
+    const minLng = Math.min(fromLng, toLng, activeLng) - pad;
+    const maxLng = Math.max(fromLng, toLng, activeLng) + pad;
+    const minLat = Math.min(fromLat, toLat, activeLat) - pad;
+    const maxLat = Math.max(fromLat, toLat, activeLat) + pad;
+    const osmEmbedUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${minLng.toFixed(5)}%2C${minLat.toFixed(5)}%2C${maxLng.toFixed(5)}%2C${maxLat.toFixed(5)}&layer=mapnik&marker=${activeLat.toFixed(5)}%2C${activeLng.toFixed(5)}`;
+    const osmLinkUrl = `https://www.openstreetmap.org/?mlat=${activeLat.toFixed(5)}&mlon=${activeLng.toFixed(5)}#map=13/${activeLat.toFixed(5)}/${activeLng.toFixed(5)}`;
+
     return (
-        <div className="glass-card p-4 relative overflow-hidden">
+        <div className="glass-card p-4 relative overflow-hidden border border-slate-200">
             <div className="flex flex-wrap items-center gap-2 mb-3">
                 <Navigation size={14} className="text-teal-600" />
                 <span className="text-xs font-bold text-slate-800 uppercase tracking-widest">
-                    Ambulance Route Preview
+                    Ambulance Map (OpenStreetMap)
                 </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">
-                    SIMULATED GPS INTERPOLATION
+                <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                        gpsMode === 'LIVE_DEVICE_GPS'
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                            : gpsMode === 'LAST_KNOWN_GPS'
+                            ? 'bg-blue-100 text-blue-800 border-blue-200'
+                            : 'bg-amber-100 text-amber-800 border-amber-200'
+                    }`}
+                >
+                    {gpsMode.replace(/_/g, ' ')}
                 </span>
-                <div className="ml-auto text-[11px] font-mono text-slate-600">
-                    {fromName} → {toName}
+                <div className="ml-auto flex items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={handleShareDeviceGps}
+                        className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 hover:bg-teal-100 flex items-center gap-1"
+                    >
+                        <LocateFixed size={12} />
+                        Use Device GPS
+                    </button>
+                    <a
+                        href={osmLinkUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[11px] font-semibold text-slate-600 hover:text-teal-700 flex items-center gap-1"
+                    >
+                        OSM <ExternalLink size={11} />
+                    </a>
                 </div>
             </div>
 
-            <div className="relative rounded-xl overflow-hidden border border-slate-200" style={{ background: '#0f172a' }}>
-                <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ display: 'block' }}>
-                    <defs>
-                        <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
-                            <path d="M 30 0 L 0 0 0 30" fill="none" stroke="rgba(45,212,191,0.08)" strokeWidth="1" />
-                        </pattern>
-                    </defs>
-                    <rect width={W} height={H} fill="url(#grid)" />
-
-                    <line
-                        x1={from.x}
-                        y1={from.y}
-                        x2={to.x}
-                        y2={to.y}
-                        stroke="rgba(56,189,248,0.35)"
-                        strokeWidth="2"
-                        strokeDasharray="8,6"
-                    />
-
-                    <line x1={from.x} y1={from.y} x2={ambX} y2={ambY} stroke="#2dd4bf" strokeWidth="3" />
-
-                    <circle cx={from.x} cy={from.y} r="10" fill="rgba(244,63,94,0.2)" stroke="#f43f5e" strokeWidth="2" />
-                    <circle cx={from.x} cy={from.y} r="5" fill="#f43f5e" />
-                    <text x={from.x} y={from.y - 14} textAnchor="middle" fill="#fda4af" fontSize="9" fontFamily="monospace">
-                        FROM
-                    </text>
-
-                    <circle cx={to.x} cy={to.y} r="10" fill="rgba(16,185,129,0.2)" stroke="#10b981" strokeWidth="2" />
-                    <circle cx={to.x} cy={to.y} r="5" fill="#10b981" />
-                    <text x={to.x} y={to.y - 14} textAnchor="middle" fill="#6ee7b7" fontSize="9" fontFamily="monospace">
-                        DEST
-                    </text>
-
-                    <g transform={`translate(${ambX}, ${ambY})`}>
-                        <circle r="11" fill="rgba(45,212,191,0.2)" stroke="#2dd4bf" strokeWidth="2" />
-                        <circle r="7" fill="#2dd4bf" />
-                        <text textAnchor="middle" dy="3" fill="#0f172a" fontSize="8" fontWeight="bold" fontFamily="monospace">
-                            AMB
-                        </text>
-                    </g>
-                </svg>
-
-                <div className="absolute bottom-0 left-0 right-0 h-1 bg-slate-800">
-                    <div
-                        className="h-full bg-teal-400 transition-all duration-300"
-                        style={{ width: `${effectiveProgress}%` }}
-                    />
+            {gpsError && (
+                <div className="mb-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-1.5">
+                    GPS Notice: {gpsError}
                 </div>
+            )}
+
+            <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                <iframe
+                    title="OpenStreetMap Ambulance Tracker"
+                    src={osmEmbedUrl}
+                    className="w-full h-64 border-0"
+                    loading="lazy"
+                />
             </div>
 
-            <div className="flex justify-between mt-3 text-xs text-slate-600">
+            <div className="flex flex-wrap justify-between gap-2 mt-3 text-xs text-slate-600">
                 <span>
-                    Simulated Progress: <strong className="text-teal-700">{Math.round(effectiveProgress)}%</strong>
+                    Route: <strong className="text-slate-800">{fromName} → {toName}</strong>
+                </span>
+                <span className="font-mono">
+                    Coords: {activeLat.toFixed(4)}, {activeLng.toFixed(4)}
                 </span>
                 <span>
                     Est. Remaining:{' '}
                     <strong className="text-amber-700">
                         {Math.max(0, Math.round((1 - effectiveProgress / 100) * etaMinutes))} min
                     </strong>
-                </span>
-                <span>
-                    Status: <strong className="uppercase text-slate-800">{status}</strong>
                 </span>
             </div>
         </div>

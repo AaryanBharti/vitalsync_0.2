@@ -8,7 +8,8 @@ import {
 } from 'lucide-react';
 import VitalSigns from '@/components/VitalSigns';
 import DicomInspector from '@/components/DicomInspector';
-import { DEMO_BANNER_TEXT, MOCK_PATIENTS, MOCK_REFERRALS, ReferralRecord } from '@/data/mockData';
+import AmbulanceTracker from '@/components/AmbulanceTracker';
+import { DEMO_BANNER_TEXT, MOCK_HOSPITALS, MOCK_PATIENTS, MOCK_REFERRALS, ReferralRecord } from '@/data/mockData';
 import { useRealtime } from '@/hooks/useSocket';
 
 interface SessionInfo {
@@ -372,6 +373,24 @@ export default function ReceiverPage() {
                         </div>
                     </div>
                 </div>
+
+                {(() => {
+                    const fromH = MOCK_HOSPITALS.find((h) => h.name === activeReferral.fromHospital) || { lat: 28.62, lng: 77.19 };
+                    const toH = MOCK_HOSPITALS.find((h) => h.name === activeReferral.toHospital) || { lat: 28.5672, lng: 77.21 };
+                    return (
+                        <AmbulanceTracker
+                            referralId={activeReferral.id}
+                            fromLat={fromH.lat}
+                            fromLng={fromH.lng}
+                            toLat={toH.lat}
+                            toLng={toH.lng}
+                            fromName={activeReferral.fromHospital}
+                            toName={activeReferral.toHospital}
+                            etaMinutes={activeReferral.eta}
+                            status={activeReferral.status}
+                        />
+                    );
+                })()}
 
                 <div className="grid md:grid-cols-2 gap-6">
                     <div className="glass-card p-5 border border-slate-200 space-y-4">
